@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MsixPackagingToolTemplate
+    xmlns="http://schemas.microsoft.com/msix/packaging/msixpackagingtool/template/2022">
+    <Settings
+        AllowTelemetry="false"
+        ApplyACLsToPackageFiles="true"
+        GenerateCommandLineFile="true"
+        AllowPromptForPassword="false">
+    </Settings>
+    <Installer
+        Path="rossh"
+        Arguments=""
+        InstallLocation="C:\Program Files\rossh\rossh">
+    </Installer>
+    <PackageInformation
+        PackageName="rossh"
+        PackageDisplayName="rossh"
+        PublisherName="CN=rossh"
+        PublisherDisplayName="rossh"
+        Version="0.1.0.0"
+        PackageDescription="Rotate SSH keys across servers">
+        <Capabilities>
+            <Capability Name="runFullTrust" />
+            
+        </Capabilities>
+        <Applications>
+            <Application
+                Id="com.idsulik.rossh"
+                Description="Rotate SSH keys across servers"
+                DisplayName="rossh"
+                ExecutableName="rossh"
+                EntryPoint="Windows.FullTrustApplication">
+                
+            </Application>
+        </Applications>
+        <Resources>
+            <Resource Language="en-us" />
+        </Resources>
+        <Dependencies>
+            <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" />
+        </Dependencies>
+        <Properties>
+            <Framework>false</Framework>
+            <DisplayName>rossh</DisplayName>
+            <PublisherDisplayName>rossh</PublisherDisplayName>
+            <Description>Rotate SSH keys across servers</Description>
+            <Logo>Assets\AppIcon.png</Logo>
+        </Properties>
+    </PackageInformation>
+    <SaveLocation PackagePath="rossh.msix" />
+    <PackageIntegrity>
+        <CertificatePath></CertificatePath>
+    </PackageIntegrity>
+</MsixPackagingToolTemplate>

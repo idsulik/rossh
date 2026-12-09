@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  WAILS_VERSION: v3.1.0
+
+jobs:
+  unit:
+    name: Unit (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Install Wails Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
+
+      # main.go embeds frontend/dist, which only exists after a frontend build.
+      - name: Create frontend/dist placeholder
+        shell: bash
+        run: mkdir -p frontend/dist && touch frontend/dist/.gitkeep
+
+      - uses: actions/setup-node@v5
+        if: runner.os == 'Linux'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        if: runner.os == 'Linux'
+        working-directory: frontend
+        run: npm ci
+
+      # `make lint` type-checks the frontend, which imports the generated
+      # (gitignored) frontend/bindings.
+      - name: Generate frontend bindings
+        if: runner.os == 'Linux'
+        run: |
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
+          "$(go env GOPATH)/bin/wails3" generate bindings -clean=true -ts -i
+
+      - name: Lint
+        if: runner.os == 'Linux'
+        run: make lint
+
+      - name: Test
+        run: go test ./...
+
+  integration:
+    name: Integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: make test-integration
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      # Binding generation type-checks the Go code, including Wails' cgo files.
+      - name: Install Wails Linux dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
+
+      # The frontend imports the generated (gitignored) frontend/bindings.
+      # main.go embeds frontend/dist, so it needs a placeholder first.
+      - name: Generate frontend bindings
+        working-directory: .
+        run: |
+          mkdir -p frontend/dist && touch frontend/dist/.gitkeep
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
+          "$(go env GOPATH)/bin/wails3" generate bindings -clean=true -ts -i
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Test
+        run: npx vitest run --passWithNoTests
